@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Editar producto{% else %}Agregar producto{% endif %} — U-Pedidos{% endblock %}
+
+{% block content %}
+<h1>{% if object %}Editar producto{% else %}Agregar producto{% endif %}</h1>
+
+<section class="form-page">
+  <p class="form-intro">Completa los datos para que tus clientes puedan encontrar tu producto.</p>
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="form-actions">
+      <button type="submit">Guardar producto</button>
+      <a class="button-link button-secondary" href="{% url 'productos:mis_productos' %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

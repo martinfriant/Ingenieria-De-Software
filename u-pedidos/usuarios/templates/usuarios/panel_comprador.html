@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Panel de compras — U-Pedidos{% endblock %}
+{% block content %}
+<h1>Panel de compras</h1>
+<p>
+  Te damos la bienvenida, <strong>{{ user.username }}</strong>.
+  Desde aquí puedes consultar el catálogo y revisar tus pedidos.
+</p>
+<p><a href="{% url 'productos:catalogo' %}">Ver catálogo</a></p>
+<p><a href="{% url 'pedidos:mis_pedidos' %}">Consultar mis pedidos</a></p>
+{% endblock %}

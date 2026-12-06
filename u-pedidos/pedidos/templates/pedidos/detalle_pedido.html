@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load formatos %}
+
+{% block title %}Pedido #{{ pedido.pk }} — U-Pedidos{% endblock %}
+
+{% block content %}
+<p><a href="{% url 'pedidos:mis_pedidos' %}">← Volver a mis pedidos</a></p>
+<h1>Detalles del pedido #{{ pedido.pk }}</h1>
+
+<section class="tarjeta-pedido detalle-pedido">
+  <header class="pedido-cabecera">
+    <div>
+      <p class="pedido-fecha">
+        Realizado el {{ pedido.fecha_creacion|date:"d/m/Y" }} a las {{ pedido.fecha_creacion|date:"H:i" }}.
+      </p>
+      <p class="pedido-horario">
+        <strong>Retiro:</strong>
+        {% if pedido.retiro_inicio %}
+          {{ pedido.retiro_inicio|date:"d/m/Y" }}, {{ pedido.retiro_inicio|date:"H:i" }}–{{ pedido.retiro_fin|date:"H:i" }}
+        {% else %}
+          Sin horario registrado.
+        {% endif %}
+      </p>
+    </div>
+    <span class="estado-pedido estado-{{ pedido.estado }}">{{ pedido.get_estado_display }}</span>
+  </header>
+
+  <h2>Productos</h2>
+  <ul class="pedido-productos pedido-productos-detalle">
+    {% for item in pedido.items.all %}
+    <li class="producto-pedido-detalle">
+      <div>
+        <strong>{{ item.producto.nombre }}</strong>
+        <p>Vendedor: {{ item.producto.vendedor.nombre }}</p>
+        <p>Punto de retiro: {{ item.producto.vendedor.ubicacion|default:"Puesto del vendedor" }}</p>
+        <p>Cantidad: {{ item.cantidad }} · Precio unitario: ${{ item.producto.precio|precio_chileno }}</p>
+      </div>
+      <strong>Subtotal: ${{ item.subtotal|precio_chileno }}</strong>
+    </li>
+    {% empty %}
+    <li>Este pedido no tiene productos registrados.</li>
+    {% endfor %}
+  </ul>
+
+  <p class="total-pedido"><strong>Total del pedido: ${{ pedido.total|precio_chileno }}</strong></p>
+
+  <section class="detalle-confirmaciones" aria-labelledby="titulo-confirmaciones">
+    <h2 id="titulo-confirmaciones">Confirmación de entrega</h2>
+    {% for item in pedido.items.all %}
+    <p>
+      {{ item.producto.nombre }} — confirmación del vendedor:
+      <span class="confirmacion-etiqueta{% if item.vendedor_entregado %} confirmacion-ok{% endif %}">
+        {% if item.vendedor_entregado %}Confirmada{% else %}Pendiente{% endif %}
+      </span>
+    </p>
+    {% endfor %}
+    <p class="confirmacion-comprador">
+      Tu recepción:
+      <span class="confirmacion-etiqueta{% if pedido.comprador_recibido %} confirmacion-ok{% endif %}">
+        {% if pedido.comprador_recibido %}Confirmada{% else %}Pendiente{% endif %}
+      </span>
+    </p>
+  </section>
+
+  {% if pedido.estado == "entregado" %}
+  <p class="confirmacion-completa">La entrega quedó confirmada por ambas partes.</p>
+  {% elif pedido.comprador_recibido %}
+  <p class="confirmacion-espera">Ya confirmaste la recepción. Falta la confirmación del vendedor.</p>
+  {% elif pedido.estado == "listo" %}
+  <div class="aviso-confirmacion" role="note">
+    <strong>Antes de confirmar:</strong> hazlo solo cuando tengas el producto y la transacción se haya realizado correctamente. Si hay un problema con el pago o la entrega, no confirmes.
+  </div>
+  <form class="form-confirmacion" method="post" action="{% url 'pedidos:confirmar_recepcion_comprador' pedido.pk %}">
+    {% csrf_token %}
+    <button class="boton-confirmacion" type="submit">Confirmar que recibí el pedido</button>
+  </form>
+  {% else %}
+  <p class="confirmacion-espera">Podrás confirmar la recepción cuando el pedido esté listo para retirar.</p>
+  {% endif %}
+</section>
+{% endblock %}

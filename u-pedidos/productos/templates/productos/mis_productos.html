@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load formatos %}
+
+{% block title %}Mis productos — U-Pedidos{% endblock %}
+
+{% block content %}
+<h1>Mis productos</h1>
+
+{% if productos %}
+<div class="tabla-responsive tabla-productos">
+<table>
+  <thead>
+    <tr>
+      <th scope="col">Foto</th>
+      <th scope="col">Nombre</th>
+      <th scope="col">Tipo</th>
+      <th scope="col">Precio</th>
+      <th scope="col">Stock</th>
+      <th scope="col">Estado</th>
+      <th scope="col">Acciones</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in productos %}
+    <tr>
+      <td data-label="Foto">{% if p.imagen_url %}<img src="{{ p.imagen_url }}" alt="{{ p.nombre }}" width="60">{% else %}Sin foto{% endif %}</td>
+      <td data-label="Nombre">{{ p.nombre }}</td>
+      <td data-label="Tipo">
+        {% for c in p.categorias.all %}{{ c.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Sin categoría{% endfor %}
+      </td>
+      <td data-label="Precio">${{ p.precio|precio_chileno }}</td>
+      <td data-label="Stock">{{ p.stock }}</td>
+      <td data-label="Estado">{% if p.disponible %}Disponible{% else %}No disponible{% endif %}</td>
+      <td data-label="Acciones">
+        <div class="acciones-tabla">
+        <a class="button-link button-small" href="{% url 'productos:producto_editar' p.pk %}">Editar</a>
+        <form method="post" action="{% url 'productos:producto_disponibilidad' p.pk %}" style="display:inline">
+          {% csrf_token %}
+          <button class="button-link button-small button-secondary" type="submit">{% if p.disponible %}Marcar no disponible{% else %}Marcar disponible{% endif %}</button>
+        </form>
+        <a class="button-link button-small button-danger" href="{% url 'productos:producto_eliminar' p.pk %}">Eliminar</a>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>Aún no tienes productos publicados.</p>
+{% endif %}
+
+<p><a class="button-link" href="{% url 'productos:producto_nuevo' %}">Agregar producto</a></p>
+{% endblock %}
+
+

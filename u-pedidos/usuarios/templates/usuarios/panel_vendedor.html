@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load formatos %}
+{% block title %}Panel de ventas — U-Pedidos{% endblock %}
+{% block content %}
+<h1>Panel de ventas</h1>
+<p>
+  Te damos la bienvenida, <strong>{{ user.username }}</strong>.
+</p>
+<p><a href="{% url 'productos:mis_productos' %}">Gestionar mis productos</a></p>
+<p>
+  Puesto: <strong>{{ user.vendedor.nombre }}</strong> —
+  {{ user.vendedor.ubicacion|default:"sin ubicación registrada" }}
+</p>
+
+<h2>Pedidos entrantes</h2>
+<div class="aviso-confirmacion" role="note">
+  <strong>Antes de confirmar:</strong> marca la entrega solo cuando el pedido esté listo para retirar, después de entregar el producto y verificar que el pago se realizó según lo acordado. El pedido quedará confirmado cuando el comprador también confirme que lo recibió.
+</div>
+
+<form method="get" class="filtros filtros-pedidos" aria-label="Filtrar pedidos entrantes">
+  <input type="hidden" name="orden" value="{{ orden_actual }}">
+  <input type="hidden" name="direccion" value="{{ direccion_orden }}">
+  <div class="campo-filtro">
+    <label for="filtro-fecha">Fecha de retiro</label>
+    <input type="date" id="filtro-fecha" name="fecha" value="{{ fecha_actual }}">
+  </div>
+  <div class="campo-filtro">
+    <label for="filtro-franja">Franja de retiro</label>
+    <select id="filtro-franja" name="franja">
+      <option value="">Todas</option>
+      {% for valor, etiqueta in franjas_filtro %}
+      <option value="{{ valor }}"{% if franja_actual == valor %} selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="campo-filtro">
+    <label for="filtro-estado">Estado</label>
+    <select id="filtro-estado" name="estado">
+      <option value="">Todos</option>
+      {% for valor, etiqueta in estados_filtro %}
+      <option value="{{ valor }}"{% if estado_actual == valor %} selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit">Filtrar</button>
+  <a href="?fecha={{ hoy }}">Solo hoy</a>
+  <a href="{% url 'usuarios:panel_vendedor' %}">Limpiar filtros</a>
+</form>
+
+{% if pedidos_entrantes %}
+<div class="tabla-responsive tabla-pedidos" role="region" aria-label="Pedidos entrantes" tabindex="0">
+  <table>
+        <thead>
+      <tr>
+        {% for col in columnas %}
+        <th scope="col" aria-sort="{% if orden_actual == col.clave %}{% if direccion_orden == 'asc' %}ascending{% else %}descending{% endif %}{% else %}none{% endif %}">
+          <a class="ordenar-columna"{% if col.aria %} aria-label="{{ col.aria }}"{% endif %} href="?orden={{ col.clave }}&amp;direccion={% if orden_actual == col.clave and direccion_orden == 'asc' %}desc{% else %}asc{% endif %}{% if filtros_query %}&amp;{{ filtros_query }}{% endif %}">
+            {{ col.etiqueta }} <span aria-hidden="true">{% if orden_actual == col.clave %}{% if direccion_orden == 'asc' %}↑{% else %}↓{% endif %}{% else %}↕{% endif %}</span>
+          </a>
+        </th>
+        {% endfor %}
+        <th scope="col">Acción</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for detalle in pedidos_entrantes %}
+      <tr>
+        <td data-label="ID del pedido">#{{ detalle.pedido_id }}</td>
+        <td data-label="Producto">{{ detalle.producto.nombre }}</td>
+        <td data-label="Comprador">{{ detalle.pedido.comprador.username|default:"—" }}</td>
+        <td data-label="Cantidad">{{ detalle.cantidad }}</td>
+        <td data-label="Monto">${{ detalle.subtotal|precio_chileno }}</td>
+        <td data-label="Fecha y hora">{{ detalle.pedido.fecha_creacion|date:"d/m/Y H:i" }}</td>
+        <td data-label="Retiro">{% if detalle.pedido.retiro_inicio %}{{ detalle.pedido.retiro_inicio|date:"d/m/Y H:i" }}–{{ detalle.pedido.retiro_fin|date:"H:i" }}{% else %}Sin horario registrado{% endif %}</td>
+        <td data-label="Estado"><span class="estado-pedido estado-{{ detalle.pedido.estado }}">{{ detalle.pedido.get_estado_display }}</span></td>
+        <td data-label="Tu confirmación"><span class="confirmacion-etiqueta{% if detalle.vendedor_entregado %} confirmacion-ok{% endif %}">{% if detalle.vendedor_entregado %}Confirmada{% else %}Pendiente{% endif %}</span></td>
+        <td data-label="Confirmación del comprador"><span class="confirmacion-etiqueta{% if detalle.pedido.comprador_recibido %} confirmacion-ok{% endif %}">{% if detalle.pedido.comprador_recibido %}Confirmada{% else %}Pendiente{% endif %}</span></td>
+        <td data-label="Acción">
+          {% if detalle.pedido.estado == "entregado" %}
+            <span class="confirmacion-completa">Pedido confirmado</span>
+          {% elif detalle.pedido.estado == "pendiente" or detalle.pedido.estado == "en_preparacion" %}
+            <form class="form-confirmacion" method="post" action="{% url 'pedidos:avanzar_estado' detalle.pedido_id %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              {% if detalle.pedido.estado == "pendiente" %}
+                <input type="hidden" name="estado" value="en_preparacion">
+                <button class="boton-confirmacion" type="submit">Pasar a preparación</button>
+              {% else %}
+                <input type="hidden" name="estado" value="listo">
+                <button class="boton-confirmacion" type="submit">Marcar listo para retiro</button>
+              {% endif %}
+            </form>
+          {% elif detalle.vendedor_entregado %}
+            <span class="confirmacion-espera">Esperando al comprador</span>
+          {% else %}
+            <form class="form-confirmacion" method="post" action="{% url 'pedidos:confirmar_entrega_vendedor' detalle.pedido_id detalle.pk %}">
+              {% csrf_token %}
+              <button class="boton-confirmacion" type="submit">Confirmar entrega</button>
+            </form>
+          {% endif %}
+          <a class="button-link button-secondary button-small" href="{% url 'pedidos:detalle_vendedor' detalle.pedido_id %}">Ver detalle</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p>{% if hay_filtros %}No hay pedidos que coincidan con los filtros.{% else %}Aún no tienes pedidos.{% endif %}</p>
+{% endif %}
+{% endblock %}

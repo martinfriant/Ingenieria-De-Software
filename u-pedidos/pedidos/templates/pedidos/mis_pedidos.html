@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Mis pedidos — U-Pedidos{% endblock %}
+
+{% block content %}
+<h1>Mis pedidos</h1>
+<p>Consulta el estado actualizado de tus pedidos y sus horarios de retiro.</p>
+<div class="aviso-confirmacion" role="note">
+  <strong>Antes de confirmar:</strong> marca la recepción solo cuando tengas el producto y la transacción se haya realizado correctamente. Si falta algo o hay un problema con el pago o la entrega, no confirmes.
+</div>
+
+<div class="lista-pedidos">
+  {% for pedido in pedidos %}
+  <article class="tarjeta-pedido" aria-labelledby="pedido-{{ pedido.pk }}">
+    <header class="pedido-cabecera">
+      <div>
+        <h2 id="pedido-{{ pedido.pk }}">Pedido #{{ pedido.pk }}</h2>
+        <p class="pedido-fecha">
+          Realizado el {{ pedido.fecha_creacion|date:"d/m/Y" }} a las {{ pedido.fecha_creacion|date:"H:i" }}.
+        </p>
+      </div>
+      <span class="estado-pedido estado-{{ pedido.estado }}">{{ pedido.get_estado_display }}</span>
+      <a class="button-link button-secondary button-small" href="{% url 'pedidos:detalle' pedido.pk %}">Ver detalles</a>
+    </header>
+
+    <p class="pedido-horario">
+      <strong>Horario de retiro:</strong>
+      {% if pedido.retiro_inicio %}
+        {{ pedido.retiro_inicio|date:"d/m/Y" }}, {{ pedido.retiro_inicio|date:"H:i" }}–{{ pedido.retiro_fin|date:"H:i" }}
+      {% else %}
+        Sin horario registrado.
+      {% endif %}
+    </p>
+
+    <ul class="pedido-productos">
+      {% for item in pedido.items.all %}
+      <li>
+        {{ item.cantidad }} × {{ item.producto.nombre }}
+        <span class="confirmacion-etiqueta{% if item.vendedor_entregado %} confirmacion-ok{% endif %}">
+          Entrega del vendedor: {% if item.vendedor_entregado %}confirmada{% else %}pendiente{% endif %}
+        </span>
+      </li>
+      {% empty %}
+      <li>Este pedido no tiene productos registrados.</li>
+      {% endfor %}
+    </ul>
+
+    <p class="confirmacion-comprador">
+      Tu recepción:
+      <span class="confirmacion-etiqueta{% if pedido.comprador_recibido %} confirmacion-ok{% endif %}">
+        {% if pedido.comprador_recibido %}confirmada{% else %}pendiente{% endif %}
+      </span>
+    </p>
+
+    {% if pedido.estado == "entregado" %}
+    <p class="confirmacion-completa">Entrega confirmada por el vendedor y por ti.</p>
+    {% elif pedido.comprador_recibido %}
+    <p class="confirmacion-espera">Ya confirmaste la recepción. Falta la confirmación del vendedor.</p>
+    {% elif pedido.estado == "listo" %}
+    <form class="form-confirmacion" method="post" action="{% url 'pedidos:confirmar_recepcion_comprador' pedido.pk %}">
+      {% csrf_token %}
+      <button class="boton-confirmacion" type="submit">Confirmar que recibí el pedido</button>
+    </form>
+    {% else %}
+    <p class="confirmacion-espera">Podrás confirmar la recepción cuando el pedido esté listo para retirar.</p>
+    {% endif %}
+  </article>
+  {% empty %}
+  <p class="estado-vacio">Aún no tienes pedidos. Puedes reservar tu almuerzo desde el catálogo.</p>
+  <p><a href="{% url 'productos:catalogo' %}">Ir al catálogo</a></p>
+  {% endfor %}
+</div>
+{% endblock %}

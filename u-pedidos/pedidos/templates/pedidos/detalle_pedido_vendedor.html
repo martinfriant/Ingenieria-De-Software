@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load formatos %}
+
+{% block title %}Pedido #{{ pedido.pk }} — U-Pedidos{% endblock %}
+
+{% block content %}
+<p><a href="{% url 'usuarios:panel_vendedor' %}">← Volver a pedidos entrantes</a></p>
+<h1>Detalles del pedido #{{ pedido.pk }}</h1>
+
+<section class="tarjeta-pedido detalle-pedido">
+  <header class="pedido-cabecera">
+    <div>
+      <p class="pedido-fecha">
+        Realizado el {{ pedido.fecha_creacion|date:"d/m/Y" }} a las {{ pedido.fecha_creacion|date:"H:i" }}
+        por <strong>{{ pedido.comprador.username|default:"—" }}</strong>.
+      </p>
+      <p class="pedido-horario">
+        <strong>Retiro:</strong>
+        {% if pedido.retiro_inicio %}
+          {{ pedido.retiro_inicio|date:"d/m/Y" }}, {{ pedido.retiro_inicio|date:"H:i" }}–{{ pedido.retiro_fin|date:"H:i" }}
+        {% else %}
+          Sin horario registrado.
+        {% endif %}
+      </p>
+      <p><strong>Vendedor:</strong> {{ vendedor.nombre }}</p>
+      <p><strong>Punto de retiro:</strong> {{ vendedor.ubicacion|default:"Puesto del vendedor" }}</p>
+    </div>
+    <span class="estado-pedido estado-{{ pedido.estado }}">{{ pedido.get_estado_display }}</span>
+  </header>
+
+  <h2>Productos</h2>
+  <ul class="pedido-productos pedido-productos-detalle">
+    {% for item in items %}
+    <li class="producto-pedido-detalle">
+      <div>
+        <strong>{{ item.producto.nombre }}</strong>
+        <p>Cantidad: {{ item.cantidad }} · Precio unitario: ${{ item.producto.precio|precio_chileno }}</p>
+        <p>
+          Tu confirmación de entrega:
+          <span class="confirmacion-etiqueta{% if item.vendedor_entregado %} confirmacion-ok{% endif %}">
+            {% if item.vendedor_entregado %}Confirmada{% else %}Pendiente{% endif %}
+          </span>
+        </p>
+      </div>
+      <strong>Subtotal: ${{ item.subtotal|precio_chileno }}</strong>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <p class="total-pedido"><strong>Total del pedido: ${{ total_vendedor|precio_chileno }}</strong></p>
+  <p class="confirmacion-comprador">
+    Recepción del comprador:
+    <span class="confirmacion-etiqueta{% if pedido.comprador_recibido %} confirmacion-ok{% endif %}">
+      {% if pedido.comprador_recibido %}Confirmada{% else %}Pendiente{% endif %}
+    </span>
+  </p>
+</section>
+{% endblock %}
+

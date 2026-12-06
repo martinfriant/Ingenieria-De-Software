@@ -1,0 +1,59 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}U-Pedidos{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/estilos.css' %}?v=5">
+</head>
+<body>
+  <nav class="site-nav" aria-label="Navegación principal">
+    <div class="site-nav__left">
+      {% if user.is_authenticated and user.rol == "vendedor" %}
+        <a class="site-brand" href="{% url 'usuarios:dashboard' %}" aria-label="U-Pedidos">
+      {% elif user.is_authenticated and user.rol == "comprador" %}
+        <a class="site-brand" href="{% url 'productos:catalogo' %}" aria-label="U-Pedidos">
+      {% else %}
+        <a class="site-brand" href="/" aria-label="U-Pedidos">
+      {% endif %}
+          <span class="site-brand__u">U</span><span class="site-brand__name">-Pedidos</span>
+        </a>
+
+      {% if user.is_authenticated %}
+        <div class="site-nav__links">
+          {% if user.rol == "comprador" %}
+            <a href="{% url 'productos:catalogo' %}">Catálogo</a>
+            <a href="{% url 'pedidos:mis_pedidos' %}">Mis pedidos</a>
+          {% elif user.rol == "vendedor" %}
+            <a href="{% url 'productos:mis_productos' %}">Mis productos</a>
+          {% endif %}
+          <a href="{% url 'usuarios:dashboard' %}">Mi panel</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="site-nav__right">
+      {% if user.is_authenticated %}
+        <span class="site-nav__user">{{ user.username }} ({{ user.get_rol_display }})</span>
+        <form method="post" action="{% url 'usuarios:logout' %}">
+          {% csrf_token %}
+          <button type="submit">Cerrar sesión</button>
+        </form>
+      {% else %}
+        <a href="{% url 'usuarios:login' %}">Iniciar sesión</a>
+        <a href="{% url 'usuarios:registro' %}">Registrarse</a>
+      {% endif %}
+    </div>
+  </nav>
+  {% if messages %}
+    <ul class="messages">
+      {% for message in messages %}
+        <li class="{{ message.tags }}">{{ message }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

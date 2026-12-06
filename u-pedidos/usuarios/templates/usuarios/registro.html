@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Registro — U-Pedidos{% endblock %}
+{% block content %}
+<h1>Crear cuenta</h1>
+<section class="form-page">
+  <p class="form-intro">Crea tu cuenta para comprar o publicar productos en U-Pedidos.</p>
+  <form method="post" class="form-card">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="form-actions">
+      <button type="submit">Crear cuenta</button>
+      <a class="button-link button-secondary" href="{% url 'usuarios:login' %}">Ya tengo una cuenta</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load formatos %}
+
+{% block title %}Catálogo — U-Pedidos{% endblock %}
+
+{% block content %}
+<h1>Catálogo de hoy</h1>
+<p>Elige tu almuerzo, resérvalo y pásalo a buscar sin hacer la fila.</p>
+
+{% if reserva_confirmada %}
+<div class="confirmacion-reserva">
+  <h2>✅ ¡Reserva #{{ reserva_confirmada.pedido_id }} confirmada con éxito!</h2>
+  <p><strong>Detalle:</strong> {{ reserva_confirmada.cantidad }}x {{ reserva_confirmada.producto }} — <strong>Total:</strong> ${{ reserva_confirmada.total|precio_chileno }}</p>
+  <p><strong>Puesto:</strong> {{ reserva_confirmada.vendedor }}</p>
+  <p><strong>📍 Punto de retiro:</strong> <u>{{ reserva_confirmada.ubicacion }}</u></p>
+  <p><strong>🕒 Horario de retiro:</strong> {{ reserva_confirmada.horario }}</p>
+  <p class="confirmacion-ayuda"><em>Pasa a retirar tu pedido en el punto indicado para recibir tu almuerzo sin hacer filas.</em></p>
+</div>
+{% endif %}
+
+<form method="get" class="filtros">
+  <select name="vendedor">
+    <option value="">Todos los puestos</option>
+    {% for v in vendedores %}
+    <option value="{{ v.id }}" {% if vendedor_actual == v.id %}selected{% endif %}>{{ v.nombre }}</option>
+    {% endfor %}
+  </select>
+  <input type="hidden" name="categoria" value="{{ categoria_actual|default:'' }}">
+  <button type="submit">Filtrar</button>
+
+  <div class="chips">
+    <button type="submit" name="categoria" value=""
+      class="chip{% if not categoria_actual %} activo{% endif %}">Todas</button>
+    {% for c in categorias %}
+    <button type="submit" name="categoria" value="{{ c.id }}"
+      class="chip{% if categoria_actual == c.id %} activo{% endif %}">{{ c.nombre }}</button>
+    {% endfor %}
+  </div>
+</form>
+
+<div class="productos">
+  {% for p in productos %}
+  <div class="producto">
+    {% if p.imagen_url %}<img src="{{ p.imagen_url }}" alt="{{ p.nombre }}" width="120">{% endif %}  {# NUEVO: foto del producto #}
+    <div class="producto-cabecera">
+      <h2>{{ p.nombre }}</h2>
+      <span>${{ p.precio|precio_chileno }}</span>
+    </div>
+    <p>{{ p.vendedor.nombre }}</p>
+    <div class="categorias">
+      {% for categoria in p.categorias.all %}
+      <span class="etiqueta">{{ categoria.nombre }}</span>
+      {% empty %}
+      <span class="etiqueta">Sin categoría</span>
+      {% endfor %}
+    </div>
+    <div class="pedido-seccion">
+      <p>Stock: {{ p.stock }}</p>
+      {% if p.disponible and p.stock > 0 %}
+      {% if franjas_retiro %}
+      <form method="post" action="{% url 'pedidos:crear_pedido' %}">
+        {% csrf_token %}
+        <input type="hidden" name="producto_id" value="{{ p.id }}">
+        <label for="cantidad-{{ p.id }}">Cantidad:</label>
+        <input type="number" id="cantidad-{{ p.id }}" name="cantidad" value="1" min="1" max="{{ p.stock }}" required>
+        <span class="campo-retiro">
+          <label for="retiro-{{ p.id }}">Retiro:</label>
+          <select id="retiro-{{ p.id }}" name="retiro" required>
+            {% for inicio, fin in franjas_retiro %}
+            <option value="{{ inicio|time:'H:i' }}">{{ inicio|time:"H:i" }}–{{ fin|time:"H:i" }}</option>
+            {% endfor %}
+          </select>
+        </span>
+        <button type="submit">Pedir</button>
+      </form>
+      {% else %}
+      <p><em>No quedan horarios de retiro hoy</em></p>
+      {% endif %}
+      {% else %}
+      <p><em>Agotado</em></p>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <p>No hay productos.</p>
+  {% endfor %}
+</div>
+{% endblock %}
+
